@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiraya Hisaab</title>
+<meta name="theme-color" content="#8a3b12">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Devanagari", sans-serif;
+         background: #fbf6ee; color: #2b2118; font-size: 16px; line-height: 1.3; }
+  .wrap { max-width: 480px; margin: 0 auto; padding: 10px 10px 24px; }
+  header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  h1 { font-size: 20px; margin: 0; color: #8a3b12; flex: 1; }
+  .lang { font-size: 15px; font-weight: 700; padding: 6px 12px; border-radius: 10px; border: 2px solid #8a3b12;
+          background: #fff; color: #8a3b12; }
+  .datebar { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 14px; }
+  .datebar input { flex: 1; font-size: 16px; padding: 6px 8px; }
+  .card { background: #fff; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .card h2 { margin: 0; font-size: 17px; color: #8a3b12; }
+  .fhead { display: flex; justify-content: space-between; align-items: baseline; }
+  .line { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+  .line .p { font-size: 14px; color: #6f6255; white-space: nowrap; }
+  .line .p b { font-size: 18px; color: #2b2118; }
+  .arrow { font-size: 18px; color: #8a3b12; }
+  input { width: 100%; font-size: 22px; padding: 8px 10px; border: 2px solid #d9c6ad; border-radius: 10px; background: #fffdf9; }
+  input:focus { outline: none; border-color: #8a3b12; }
+  input::placeholder { font-size: 15px; }
+  .muted { color: #6f6255; font-size: 13px; }
+  .calc { font-size: 14px; color: #4a3d31; margin-top: 6px; }
+  .tot { font-size: 20px; font-weight: 800; color: #1f6d33; }
+  .warn { background: #fff4d6; color: #7a5300; border-radius: 8px; padding: 5px 8px; margin-top: 6px; font-size: 13px; }
+  .err  { background: #fde3e1; color: #9b1c12; border-radius: 8px; padding: 5px 8px; margin-top: 6px; font-size: 14px; }
+  .btn { display: block; width: 100%; font-size: 18px; font-weight: 800; padding: 12px; border: 0; border-radius: 12px;
+         background: #8a3b12; color: #fff; margin-top: 6px; text-align: center; cursor: pointer; }
+  .btn.green { background: #1f8f45; }
+  .btn.grey { background: #e9e0d4; color: #2b2118; }
+  .btn:disabled { opacity: .5; }
+  .two { display: flex; gap: 8px; }
+  .two .btn { margin-top: 6px; }
+  .row { display: flex; justify-content: space-between; padding: 2px 0; }
+  details summary { cursor: pointer; font-weight: 700; color: #8a3b12; font-size: 15px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 6px; }
+  th, td { text-align: left; padding: 5px 3px; border-bottom: 1px solid #eee3d5; }
+  td.num, th.num { text-align: right; }
+  a.link { color: #8a3b12; font-weight: 700; }
+  .hidden { display: none !important; }
+  .center { text-align: center; }
+
+  /* ---- Slip page (screenshot ke liye) ---- */
+  #slipView { position: fixed; inset: 0; background: #fbf6ee; overflow: auto; z-index: 10; }
+  .slip { max-width: 420px; margin: 16px auto 0; background: #fff; border-radius: 16px; overflow: hidden;
+          box-shadow: 0 2px 8px rgba(0,0,0,.1); }
+  .slip .top { background: #8a3b12; color: #fff; padding: 14px 16px; }
+  .slip .top .t1 { font-size: 14px; opacity: .85; }
+  .slip .top .t2 { font-size: 24px; font-weight: 800; margin-top: 2px; }
+  .slip .top .t3 { font-size: 15px; margin-top: 4px; }
+  .slip .body { padding: 12px 16px 16px; font-size: 17px; }
+  .slip .sec { font-size: 13px; font-weight: 700; color: #8a3b12; text-transform: uppercase; letter-spacing: .5px; margin: 6px 0 2px; }
+  .slip .row { padding: 5px 0; border-bottom: 1px solid #f1e8dc; }
+  .slip .grand { display: flex; justify-content: space-between; align-items: center; margin-top: 10px;
+                 background: #e8f5ec; border-radius: 10px; padding: 10px 12px; font-size: 22px; font-weight: 800; color: #1f6d33; }
+  .slipBack { max-width: 420px; margin: 14px auto; padding: 0 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 id="t_title"></h1>
+    <button class="lang" id="langBtn"></button>
+  </header>
+
+  <div id="loading" class="card center"></div>
+
+  <div id="app" class="hidden">
+    <div class="datebar">
+      <label id="t_date" for="date"></label>
+      <input type="date" id="date">
+    </div>
+
+    <div id="floors"></div>
+    <div class="muted" id="hint" style="margin:-2px 2px 4px"></div>
+
+    <div id="formErr" class="err hidden"></div>
+    <button class="btn" id="saveBtn"></button>
+
+    <div id="confirmBox" class="card hidden" style="margin-top:8px">
+      <h2 id="t_confirm"></h2>
+      <div id="confirmBody"></div>
+      <button class="btn green" id="yesBtn"></button>
+      <button class="btn grey" id="noBtn"></button>
+    </div>
+
+    <div id="slipsBox" class="card hidden" style="margin-top:8px"></div>
+
+    <details class="card" style="margin-top:8px">
+      <summary id="t_history"></summary>
+      <div id="history"></div>
+    </details>
+  </div>
+</div>
+
+<div id="slipView" class="hidden">
+  <div id="slipCard"></div>
+  <div class="slipBack"><button class="btn grey" id="backBtn"></button></div>
+</div>
+
+<script>
+var T = {
+  en: {
+    title: 'Kiraya Hisaab', langBtn: 'हिंदी', loading: 'Load ho raha hai...',
+    date: 'Reading ki date', month: 'Mahina', prev: 'Purani reading', curr: 'Nayi reading',
+    hint: 'Meter ka aakhri laal number mat likhna', units: 'Units', rate: 'Rate', bijli: 'Bijli', rent: 'Kiraya',
+    water: 'Paani', total: 'Total', save: 'Save karo', confirm: 'Pakka save karein?',
+    yes: 'Haan, save karo', no: 'Wapas', saving: 'Save ho raha hai...',
+    slips: 'Slip dekho', slipBtn: 'ki slip', back: '← Wapas', history: 'Pichhle records',
+    noHistory: 'Abhi koi record nahi hai', date2: 'Date', meter: 'Bijli meter', charges: 'Hisaab', perUnit: '/unit', rdg: ' ki reading',
+    errLess: 'Nayi reading purani reading se kam hai. Meter dobara dekho.',
+    errOlder: 'Iske baad wale mahine ka record pehle se save hai. Date check karo.',
+    errNothing: 'Kam se kam ek floor ki nayi reading daalo.',
+    errNumber: 'Reading sahi number me likho.',
+    errNet: 'Internet ya Google me dikkat aayi. Thodi der baad dobara try karo.',
+    editing: 'Is mahine ka record pehle se save hai. Dobara save karne par purana hat jayega.',
+    bigJump: 'Units bahut zyada lag rahe hain. Ek baar reading dobara check kar lo.',
+    months: ['January','February','March','April','May','June','July','August','September','October','November','December']
+  },
+  hi: {
+    title: 'किराया हिसाब', langBtn: 'Hinglish', loading: 'लोड हो रहा है...',
+    date: 'रीडिंग की तारीख', month: 'महीना', prev: 'पुरानी रीडिंग', curr: 'नई रीडिंग',
+    hint: 'मीटर का आखिरी लाल अंक मत लिखना', units: 'यूनिट', rate: 'रेट', bijli: 'बिजली', rent: 'किराया',
+    water: 'पानी', total: 'कुल', save: 'सेव करो', confirm: 'पक्का सेव करें?',
+    yes: 'हाँ, सेव करो', no: 'वापस', saving: 'सेव हो रहा है...',
+    slips: 'पर्ची देखो', slipBtn: 'की पर्ची', back: '← वापस', history: 'पिछले रिकॉर्ड',
+    noHistory: 'अभी कोई रिकॉर्ड नहीं है', date2: 'तारीख', meter: 'बिजली मीटर', charges: 'हिसाब', perUnit: '/यूनिट', rdg: ' की रीडिंग',
+    errLess: 'नई रीडिंग पुरानी रीडिंग से कम है। मीटर दोबारा देखो।',
+    errOlder: 'इसके बाद वाले महीने का रिकॉर्ड पहले से सेव है। तारीख जाँचो।',
+    errNothing: 'कम से कम एक मंज़िल की नई रीडिंग डालो।',
+    errNumber: 'रीडिंग सही नंबर में लिखो।',
+    errNet: 'इंटरनेट या गूगल में दिक्कत आई। थोड़ी देर बाद दोबारा कोशिश करो।',
+    editing: 'इस महीने का रिकॉर्ड पहले से सेव है। दोबारा सेव करने पर पुराना हट जाएगा।',
+    bigJump: 'यूनिट बहुत ज़्यादा लग रहे हैं। एक बार रीडिंग दोबारा जाँच लो।',
+    months: ['जनवरी','फ़रवरी','मार्च','अप्रैल','मई','जून','जुलाई','अगस्त','सितंबर','अक्टूबर','नवंबर','दिसंबर']
+  }
+};
+
+var lang = 'en';
+try { lang = localStorage.getItem('kiraya_lang') || 'en'; } catch (e) {}
+var DATA = null;
+var BIG_UNITS = 400;
+
+function $(id) { return document.getElementById(id); }
+function t(k) { return T[lang][k]; }
+function rs(n) { return '₹' + Number(n).toLocaleString('en-IN'); }
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function fname(f) { return lang === 'hi' ? f.nameHi : f.name; }
+function floorByName(name) { return DATA.config.floors.filter(function (f) { return f.name === name; })[0]; }
+function monthText(key, L) { var p = key.split('-'); return T[L || lang].months[Number(p[1]) - 1] + ' ' + p[0]; }
+function rdgLabel(key, L) { L = L || lang; var p = key.split('-'); return T[L].months[Number(p[1]) - 1] + T[L].rdg; }
+function prevKeyOf(r) {
+  var f = floorByName(r.floor);
+  var b = floorRows(f).filter(function (x) { return x.key < r.key; });
+  return b.length ? b[b.length - 1].key : f.startKey;
+}
+function selKey() { var v = $('date').value; return v ? v.slice(0, 7) : ''; }
+function floorRows(f) { return DATA.rows.filter(function (r) { return r.floor === f.name; }); }
+
+function todayStr() {
+  var d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+// Server jaisa hi logic
+function floorState(f, key) {
+  var rows = floorRows(f);
+  if (rows.some(function (r) { return r.key > key; })) return { error: 'OLDER' };
+  var before = rows.filter(function (r) { return r.key < key; });
+  var last = before[before.length - 1];
+  return { prev: last ? last.curr : f.startReading, prevKey: last ? last.key : f.startKey,
+           existing: rows.some(function (r) { return r.key === key; }) };
+}
+
+function renderStatic() {
+  document.documentElement.lang = lang === 'hi' ? 'hi' : 'en';
+  $('t_title').textContent = t('title');
+  $('langBtn').textContent = t('langBtn');
+  $('loading').textContent = t('loading');
+  $('t_date').textContent = t('date');
+  $('saveBtn').textContent = t('save');
+  $('t_confirm').textContent = t('confirm');
+  $('yesBtn').textContent = t('yes');
+  $('noBtn').textContent = t('no');
+  $('t_history').textContent = t('history');
+  $('hint').textContent = '* ' + t('hint');
+  $('backBtn').textContent = t('back');
+}
+
+function renderFloors() {
+  var key = selKey();
+  var box = $('floors');
+  var keep = {};
+  DATA.config.floors.forEach(function (f) { var el = $('in_' + f.id); if (el) keep[f.id] = el.value; });
+  box.innerHTML = '';
+  DATA.config.floors.forEach(function (f) {
+    var st = floorState(f, key);
+    var card = document.createElement('div');
+    card.className = 'card';
+    var html = '<div class="fhead"><h2>' + esc(fname(f)) + '</h2><span class="muted">' +
+      (key ? esc(monthText(key)) : '') + '</span></div>';
+    if (st.error) {
+      html += '<div class="err">' + t('errOlder') + '</div>';
+    } else {
+      html += '<div class="line"><span class="p">' + esc(rdgLabel(st.prevKey)) + '<br><b>' + st.prev + '</b></span>' +
+        '<span class="arrow">→</span>' +
+        '<input id="in_' + f.id + '" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="' +
+        esc(rdgLabel(key)) + '" aria-label="' + esc(rdgLabel(key)) + '"></div>' +
+        (st.existing ? '<div class="warn">' + t('editing') + '</div>' : '') +
+        '<div id="calc_' + f.id + '"></div>';
+    }
+    card.innerHTML = html;
+    box.appendChild(card);
+    var inp = $('in_' + f.id);
+    if (inp) {
+      if (keep[f.id] !== undefined) inp.value = keep[f.id];
+      inp.addEventListener('input', function () {
+        inp.value = inp.value.replace(/[^0-9]/g, '');
+        calc(f); hideConfirm();
+      });
+      calc(f);
+    }
+  });
+}
+
+function calcFor(f) {
+  var inp = $('in_' + f.id);
+  if (!inp || inp.value === '') return null;
+  var st = floorState(f, selKey());
+  if (st.error) return null;
+  var curr = parseInt(inp.value, 10);
+  if (isNaN(curr)) return { err: t('errNumber') };
+  if (curr < st.prev) return { err: t('errLess') };
+  var units = curr - st.prev, bijli = units * f.rate;
+  return { prev: st.prev, prevKey: st.prevKey, curr: curr, units: units, rate: f.rate, bijli: bijli,
+           rent: f.rent, water: f.water, total: f.rent + f.water + bijli };
+}
+
+function calc(f) {
+  var out = $('calc_' + f.id);
+  if (!out) return;
+  var c = calcFor(f);
+  if (!c) { out.innerHTML = ''; return; }
+  if (c.err) { out.innerHTML = '<div class="err">' + c.err + '</div>'; return; }
+  out.innerHTML =
+    '<div class="calc">' + t('bijli') + ': ' + c.units + ' ' + t('units') + ' × ' + rs(c.rate) + ' = ' + rs(c.bijli) +
+    ' &nbsp;+ ' + t('rent') + ' ' + rs(c.rent) + ' + ' + t('water') + ' ' + rs(c.water) + '</div>' +
+    '<div class="row" style="margin-top:2px"><b>' + t('total') + '</b><span class="tot">' + rs(c.total) + '</span></div>' +
+    (c.units > BIG_UNITS ? '<div class="warn">' + t('bigJump') + '</div>' : '');
+}
+
+// Is mahine ki slip ke buttons
+function renderSlips() {
+  var key = selKey();
+  var rows = DATA.rows.filter(function (r) { return r.key === key; });
+  var box = $('slipsBox');
+  if (!rows.length) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+  var html = '<h2>' + t('slips') + ' — ' + esc(monthText(key)) + '</h2><div class="two">';
+  rows.forEach(function (r) {
+    var f = floorByName(r.floor);
+    html += '<button class="btn green" data-floor="' + esc(r.floor) + '" data-key="' + esc(r.key) + '">' +
+      esc(fname(f)) + '<br><span style="font-size:15px;font-weight:600">' + rs(r.total) + '</span></button>';
+  });
+  box.innerHTML = html + '</div>';
+  box.classList.remove('hidden');
+}
+
+// Slip page — hamesha Hinglish
+function openSlip(floorName, key) {
+  var r = DATA.rows.filter(function (x) { return x.floor === floorName && x.key === key; })[0];
+  if (!r) return;
+  var E = T.en;
+  var f = floorByName(floorName);
+  function row(a, b) { return '<div class="row"><span>' + a + '</span><b>' + b + '</b></div>'; }
+  $('slipCard').innerHTML =
+    '<div class="slip">' +
+      '<div class="top"><div class="t1">' + E.title + '</div>' +
+      '<div class="t2">' + esc(f.name) + '</div>' +
+      '<div class="t3">' + esc(monthText(r.key, 'en')) + ' &nbsp;•&nbsp; ' + E.date2 + ': ' + esc(r.date) + '</div></div>' +
+      '<div class="body">' +
+        '<div class="sec">' + E.meter + '</div>' +
+        row(rdgLabel(r.key, 'en'), r.curr) + row(rdgLabel(prevKeyOf(r), 'en'), r.prev) +
+        row(E.units, r.units + ' × ' + rs(r.rate) + ' = ' + rs(r.bijli)) +
+        '<div class="sec" style="margin-top:12px">' + E.charges + '</div>' +
+        row(E.rent, rs(r.rent)) + row(E.water, rs(r.water)) + row(E.bijli, rs(r.bijli)) +
+        '<div class="grand"><span>' + E.total + '</span><span>' + rs(r.total) + '</span></div>' +
+      '</div>' +
+    '</div>';
+  $('slipView').classList.remove('hidden');
+  $('slipView').scrollTop = 0;
+}
+
+function renderHistory() {
+  var rows = DATA.rows.slice().sort(function (a, b) {
+    return a.key < b.key ? 1 : a.key > b.key ? -1 : (a.floor < b.floor ? -1 : 1);
+  }).slice(0, 24);
+  if (!rows.length) { $('history').innerHTML = '<div class="muted">' + t('noHistory') + '</div>'; return; }
+  var html = '<table><tr><th>' + t('month') + '</th><th>Floor</th><th class="num">' + t('total') + '</th><th></th></tr>';
+  rows.forEach(function (r) {
+    var f = floorByName(r.floor);
+    html += '<tr><td>' + esc(monthText(r.key)) + '</td><td>' + esc(f ? fname(f) : r.floor) + '</td><td class="num">' +
+      rs(r.total) + '</td><td class="num"><a class="link" href="#" data-floor="' + esc(r.floor) + '" data-key="' +
+      esc(r.key) + '">' + t('slips').split(' ')[0] + '</a></td></tr>';
+  });
+  $('history').innerHTML = html + '</table>';
+}
+
+function renderAll() { renderStatic(); renderFloors(); renderSlips(); renderHistory(); }
+
+function showErr(msg) { var e = $('formErr'); e.textContent = msg; e.classList.toggle('hidden', !msg); }
+function hideConfirm() { $('confirmBox').classList.add('hidden'); showErr(''); }
+
+document.addEventListener('click', function (e) {
+  var el = e.target.closest('[data-floor]');
+  if (!el) return;
+  e.preventDefault();
+  openSlip(el.getAttribute('data-floor'), el.getAttribute('data-key'));
+});
+$('backBtn').addEventListener('click', function () { $('slipView').classList.add('hidden'); });
+
+$('saveBtn').addEventListener('click', function () {
+  showErr('');
+  var list = [], bad = false;
+  DATA.config.floors.forEach(function (f) {
+    var c = calcFor(f);
+    if (!c) return;
+    if (c.err) { bad = true; return; }
+    list.push({ f: f, c: c });
+  });
+  if (bad) { showErr(t('errLess')); return; }
+  if (!list.length) { showErr(t('errNothing')); return; }
+  var html = '<div class="muted">' + esc(monthText(selKey())) + '</div>';
+  list.forEach(function (x) {
+    html += '<div class="row" style="font-size:18px"><b>' + esc(fname(x.f)) + '</b><b>' + rs(x.c.total) + '</b></div>' +
+      '<div class="muted" style="margin-bottom:6px">' + esc(rdgLabel(selKey())) + ' ' + x.c.curr + ' − ' + esc(rdgLabel(x.c.prevKey)) + ' ' + x.c.prev + ' = ' + x.c.units + ' ' + t('units') + '</div>';
+  });
+  $('confirmBody').innerHTML = html;
+  $('confirmBox').classList.remove('hidden');
+  $('confirmBox').scrollIntoView({ behavior: 'smooth' });
+});
+
+$('noBtn').addEventListener('click', hideConfirm);
+
+$('yesBtn').addEventListener('click', function () {
+  var payload = { date: $('date').value, readings: {} };
+  DATA.config.floors.forEach(function (f) { var el = $('in_' + f.id); if (el && el.value !== '') payload.readings[f.id] = el.value; });
+  $('yesBtn').disabled = true; $('yesBtn').textContent = t('saving');
+  api('saveReadings', payload, function (data) {
+    DATA = data;
+    DATA.config.floors.forEach(function (f) { var el = $('in_' + f.id); if (el) el.value = ''; });
+    $('confirmBox').classList.add('hidden');
+    $('yesBtn').disabled = false;
+    renderAll();
+    $('slipsBox').scrollIntoView({ behavior: 'smooth' });
+  }, function (err) {
+    $('yesBtn').disabled = false; $('yesBtn').textContent = t('yes');
+    var m = String(err && err.message || err);
+    if (m.indexOf('LESS') >= 0) showErr(t('errLess'));
+    else if (m.indexOf('OLDER') >= 0) showErr(t('errOlder'));
+    else if (m.indexOf('NOTHING') >= 0) showErr(t('errNothing'));
+    else if (m.indexOf('BAD_NUMBER') >= 0) showErr(t('errNumber'));
+    else showErr(t('errNet'));
+  });
+});
+
+$('langBtn').addEventListener('click', function () {
+  lang = lang === 'en' ? 'hi' : 'en';
+  try { localStorage.setItem('kiraya_lang', lang); } catch (e) {}
+  renderAll();
+});
+
+$('date').addEventListener('change', function () { hideConfirm(); renderFloors(); renderSlips(); });
+
+// ---- Google Sheet se baat karne ka code ----
+var API = 'https://script.google.com/macros/s/AKfycbzNGYvEKKzS8IeM5DtImj-saSwtHXy1vLQOUaeg7bec9cvvisaj83wYk_Em30oSAEsH/exec';
+
+function api(fn, arg, ok, fail) {
+  if (location.protocol === 'file:') { MOCK[fn](arg, ok, fail); return; } // sirf test ke liye
+  var req = fn === 'getData'
+    ? fetch(API + '?action=data&t=' + Date.now(), { credentials: 'omit', cache: 'no-store' })
+    : fetch(API, { method: 'POST', credentials: 'omit', body: JSON.stringify(arg) }); // text/plain: Google ke saath chal jaata hai
+  req.then(function (r) { return r.json(); })
+     .then(function (res) { if (res.ok) ok(res.data); else fail(new Error(res.error)); })
+     .catch(function (e) { fail(e); });
+}
+
+var MOCK = {
+  cfg: { floors: [
+    { id: 'first', name: '1st Floor', nameHi: 'पहली मंज़िल', rent: 4000, water: 200, rate: 8, startReading: 1534, startKey: '2026-12' },
+    { id: 'second', name: '2nd Floor', nameHi: 'दूसरी मंज़िल', rent: 3800, water: 200, rate: 7, startReading: 8170, startKey: '2026-12' }] },
+  rows: [],
+  getData: function (a, ok) { setTimeout(function () { ok({ config: MOCK.cfg, rows: MOCK.rows.slice() }); }, 50); },
+  saveReadings: function (p, ok) {
+    var key = p.date.slice(0, 7), d = p.date.split('-');
+    MOCK.cfg.floors.forEach(function (f) {
+      if (p.readings[f.id] === undefined) return;
+      var st = floorState(f, key), curr = parseInt(p.readings[f.id], 10), units = curr - st.prev;
+      MOCK.rows = MOCK.rows.filter(function (r) { return !(r.floor === f.name && r.key === key); });
+      MOCK.rows.push({ date: d[2] + '/' + d[1] + '/' + d[0], floor: f.name, prev: st.prev, curr: curr, units: units,
+        rate: f.rate, bijli: units * f.rate, rent: f.rent, water: f.water, total: f.rent + f.water + units * f.rate, key: key });
+    });
+    MOCK.getData(null, ok);
+  }
+};
+
+// ---- Shuru ----
+renderStatic();
+$('date').value = todayStr();
+api('getData', undefined, function (data) {
+  DATA = data;
+  $('loading').classList.add('hidden');
+  $('app').classList.remove('hidden');
+  renderAll();
+}, function () { $('loading').textContent = t('errNet'); });
+
+// App install / offline ke liye
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('sw.js').catch(function () {});
+}
+</script>
+</body>
+</html>
